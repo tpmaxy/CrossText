@@ -1,0 +1,2334 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>КроссТекст Студия — Генератор видео с пересекающимися предложениями</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%236366f1'/%3E%3Cpath d='M16 24h32M32 16v32' stroke='%23ffffff' stroke-width='7' stroke-linecap='round'/%3E%3Ccircle cx='32' cy='24' r='5' fill='%23fde047'/%3E%3C/svg%3E" />
+  <style>
+    :root {
+      --bg-app: #090b10;
+      --bg-panel: #11151d;
+      --bg-card: #161b26;
+      --bg-input: #1a202d;
+      --border: #273144;
+      --border-hover: #3d4b66;
+      --text-main: #f3f6fb;
+      --text-muted: #94a3b8;
+      --accent: #6366f1;
+      --accent-hover: #7c7ff5;
+      --accent-glow: rgba(99, 102, 241, 0.28);
+      --danger: #ef4444;
+      --success: #10b981;
+      --warn: #f59e0b;
+      --radius: 12px;
+      --radius-sm: 8px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      background-color: var(--bg-app);
+      color: var(--text-main);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      line-height: 1.4;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Header */
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 22px;
+      background: rgba(17, 21, 29, 0.92);
+      border-bottom: 1px solid var(--border);
+      backdrop-filter: blur(10px);
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+    }
+
+    .brand-icon {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, #6366f1, #a855f7);
+      display: grid;
+      place-items: center;
+      color: #fff;
+      font-weight: 800;
+      font-size: 16px;
+      box-shadow: 0 4px 14px rgba(99, 102, 241, 0.38);
+      flex-shrink: 0;
+    }
+
+    .brand h1 {
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+
+    .brand p {
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .badge {
+      font-size: 11px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(99, 102, 241, 0.14);
+      color: #a5b4fc;
+      border: 1px solid rgba(99, 102, 241, 0.3);
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    /* Main Workspace */
+    .workspace {
+      flex: 1;
+      display: grid;
+      grid-template-columns: 390px 1fr;
+      gap: 18px;
+      padding: 18px 22px;
+      max-width: 1600px;
+      width: 100%;
+      margin: 0 auto;
+      align-items: start;
+    }
+
+    @media (max-width: 1024px) {
+      .workspace {
+        grid-template-columns: 1fr;
+        padding: 14px;
+      }
+    }
+
+    /* Left Panel */
+    .controls {
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
+    }
+
+    .section-title {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--text-muted);
+      font-weight: 700;
+      margin-bottom: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .divider {
+      height: 1px;
+      background: var(--border);
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin-bottom: 10px;
+    }
+
+    .field:last-child {
+      margin-bottom: 0;
+    }
+
+    .field label {
+      font-size: 13px;
+      color: #dce3f0;
+      font-weight: 500;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .field label .val {
+      font-size: 12px;
+      color: #a5b4fc;
+      font-variant-numeric: tabular-nums;
+      font-weight: 600;
+    }
+
+    textarea,
+    select,
+    input[type="text"],
+    input[type="number"] {
+      width: 100%;
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      color: var(--text-main);
+      padding: 9px 12px;
+      border-radius: var(--radius-sm);
+      font-size: 14px;
+      font-family: inherit;
+      outline: none;
+      transition: border-color 0.15s, box-shadow 0.15s;
+    }
+
+    textarea {
+      resize: vertical;
+      min-height: 76px;
+      line-height: 1.45;
+    }
+
+    textarea:focus,
+    select:focus,
+    input[type="text"]:focus,
+    input[type="number"]:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px var(--accent-glow);
+    }
+
+    /* Presets */
+    .presets {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin-top: 4px;
+    }
+
+    .preset-btn {
+      text-align: left;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      color: #cbd5e1;
+      padding: 7px 10px;
+      border-radius: var(--radius-sm);
+      font-size: 12px;
+      cursor: pointer;
+      transition: all 0.15s;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .preset-btn:hover {
+      border-color: var(--accent);
+      color: #fff;
+      background: rgba(99, 102, 241, 0.12);
+    }
+
+    /* Intersections editor */
+    .links-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      max-height: 185px;
+      overflow-y: auto;
+      padding-right: 4px;
+    }
+
+    .link-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 6px 8px;
+      font-size: 12px;
+    }
+
+    .link-row.fallback {
+      border-color: rgba(245, 158, 11, 0.45);
+      background: rgba(245, 158, 11, 0.08);
+    }
+
+    .link-words {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      flex: 1;
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .link-dir {
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    .link-select {
+      width: auto;
+      max-width: 125px;
+      padding: 4px 6px;
+      font-size: 12px;
+      border-radius: 6px;
+    }
+
+    .row-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .row-4 {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+    }
+
+    /* Segmented controls */
+    .segmented {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 5px;
+      background: var(--bg-input);
+      padding: 4px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+    }
+
+    .segmented.cols-2 {
+      grid-template-columns: repeat(2, 1fr);
+    }
+
+    .seg-btn {
+      background: transparent;
+      border: none;
+      color: var(--text-muted);
+      padding: 7px 6px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s;
+      text-align: center;
+    }
+
+    .seg-btn:hover {
+      color: #e2e8f0;
+    }
+
+    .seg-btn.active {
+      background: var(--accent);
+      color: #fff;
+      box-shadow: 0 2px 8px rgba(99, 102, 241, 0.35);
+    }
+
+    /* Color pickers */
+    .color-box {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .color-box span {
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    .color-input-wrap {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 4px 7px;
+    }
+
+    input[type="color"] {
+      -webkit-appearance: none;
+      border: none;
+      width: 24px;
+      height: 24px;
+      border-radius: 5px;
+      background: transparent;
+      cursor: pointer;
+      padding: 0;
+    }
+
+    input[type="color"]::-webkit-color-swatch-wrapper {
+      padding: 0;
+    }
+
+    input[type="color"]::-webkit-color-swatch {
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      border-radius: 5px;
+    }
+
+    .color-hex {
+      font-size: 11px;
+      font-family: Consolas, "Courier New", monospace;
+      color: #cbd5e1;
+      text-transform: uppercase;
+    }
+
+    /* Sliders */
+    input[type="range"] {
+      -webkit-appearance: none;
+      width: 100%;
+      height: 6px;
+      border-radius: 999px;
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      outline: none;
+      cursor: pointer;
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: var(--accent);
+      border: 2px solid #fff;
+      cursor: pointer;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.45);
+    }
+
+    /* Toggles */
+    .toggles {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .toggle-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 13px;
+      color: #dce3f0;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .toggle-row input {
+      width: 16px;
+      height: 16px;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+
+    /* Stage Panel */
+    .stage-panel {
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
+      position: sticky;
+      top: 76px;
+    }
+
+    @media (max-width: 1024px) {
+      .stage-panel {
+        position: static;
+      }
+    }
+
+    .stage-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .stage-title {
+      font-size: 14px;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .status-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: var(--success);
+      box-shadow: 0 0 8px rgba(16, 185, 129, 0.7);
+      flex-shrink: 0;
+    }
+
+    .status-dot.recording {
+      background: var(--danger);
+      box-shadow: 0 0 12px rgba(239, 68, 68, 0.9);
+      animation: pulse 1s infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.4; transform: scale(0.85); }
+    }
+
+    .canvas-container {
+      width: 100%;
+      min-height: 430px;
+      max-height: 66vh;
+      background: repeating-conic-gradient(#121620 0% 25%, #0d1017 0% 50%) 50% / 20px 20px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 14px;
+      overflow: hidden;
+    }
+
+    canvas {
+      max-width: 100%;
+      max-height: 62vh;
+      width: auto;
+      height: auto;
+      border-radius: 10px;
+      box-shadow: 0 18px 48px rgba(0, 0, 0, 0.6);
+      display: block;
+    }
+
+    /* Buttons */
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .btn-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      padding: 9px 14px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--bg-input);
+      color: var(--text-main);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s;
+      user-select: none;
+    }
+
+    .btn:hover:not(:disabled) {
+      border-color: var(--border-hover);
+      background: #232b3c;
+    }
+
+    .btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .btn-sm {
+      padding: 5px 10px;
+      font-size: 11px;
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #6366f1, #7c3aed);
+      border-color: rgba(255, 255, 255, 0.14);
+      color: #fff;
+      box-shadow: 0 4px 14px rgba(99, 102, 241, 0.35);
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: linear-gradient(135deg, #7477f5, #8b5cf6);
+    }
+
+    .btn-record {
+      background: linear-gradient(135deg, #dc2626, #b91c1c);
+      border-color: rgba(255, 255, 255, 0.14);
+      color: #fff;
+      box-shadow: 0 4px 14px rgba(220, 38, 38, 0.32);
+    }
+
+    .btn-record:hover:not(:disabled) {
+      background: linear-gradient(135deg, #ef4444, #dc2626);
+    }
+
+    /* Progress */
+    .progress-wrap {
+      width: 100%;
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      height: 10px;
+      overflow: hidden;
+      display: none;
+    }
+
+    .progress-wrap.visible {
+      display: block;
+    }
+
+    .progress-bar {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #6366f1, #a855f7, #ec4899);
+      transition: width 0.08s linear;
+    }
+
+    .status-text {
+      font-size: 12px;
+      color: var(--text-muted);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      background: #1e2536;
+      border: 1px solid var(--border-hover);
+      color: #f8fafc;
+      padding: 12px 16px;
+      border-radius: 10px;
+      font-size: 13px;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45);
+      opacity: 0;
+      transform: translateY(10px);
+      pointer-events: none;
+      transition: all 0.25s ease;
+      z-index: 100;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .hint-inline {
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    /* Tabs for two input tables */
+    .mode-tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      background: var(--bg-input);
+      padding: 4px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      margin-bottom: 12px;
+    }
+
+    .mode-tab {
+      background: transparent;
+      border: none;
+      color: var(--text-muted);
+      padding: 8px 6px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.15s;
+      text-align: center;
+      line-height: 1.25;
+    }
+
+    .mode-tab:hover {
+      color: #e2e8f0;
+    }
+
+    .mode-tab.active {
+      background: linear-gradient(135deg, #6366f1, #7c3aed);
+      color: #fff;
+      box-shadow: 0 3px 10px rgba(99, 102, 241, 0.35);
+    }
+
+    .table-panel {
+      display: none;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .table-panel.active {
+      display: flex;
+    }
+
+    .add-row {
+      display: flex;
+      gap: 6px;
+    }
+
+    .add-row input[type="text"] {
+      flex: 1;
+      padding: 8px 10px;
+      font-size: 13px;
+    }
+
+    .rows-table {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      max-height: 250px;
+      overflow-y: auto;
+      padding-right: 4px;
+    }
+
+    .row-item {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .row-item-top {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .row-index {
+      font-size: 11px;
+      color: var(--text-muted);
+      font-weight: 700;
+      width: 18px;
+      text-align: center;
+      flex-shrink: 0;
+    }
+
+    .row-item input[type="text"] {
+      flex: 1;
+      padding: 6px 8px;
+      font-size: 13px;
+      background: var(--bg-input);
+    }
+
+    .row-item-controls {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .icon-btn {
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      color: #cbd5e1;
+      width: 26px;
+      height: 26px;
+      border-radius: 6px;
+      display: inline-grid;
+      place-items: center;
+      font-size: 12px;
+      cursor: pointer;
+      transition: all 0.12s;
+    }
+
+    .icon-btn:hover:not(:disabled) {
+      border-color: var(--accent);
+      color: #fff;
+      background: rgba(99, 102, 241, 0.18);
+    }
+
+    .icon-btn.danger:hover:not(:disabled) {
+      border-color: var(--danger);
+      color: #fecaca;
+      background: rgba(239, 68, 68, 0.2);
+    }
+
+    .icon-btn:disabled {
+      opacity: 0.35;
+      cursor: not-allowed;
+    }
+
+    .dir-toggle {
+      background: rgba(99, 102, 241, 0.15);
+      border: 1px solid rgba(99, 102, 241, 0.35);
+      color: #c7d2fe;
+      padding: 3px 8px;
+      border-radius: 6px;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .dir-toggle:hover {
+      background: rgba(99, 102, 241, 0.28);
+    }
+
+    .mini-actions {
+      display: flex;
+      gap: 4px;
+      align-items: center;
+    }
+
+    .presets-grid {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <div class="brand-icon">К</div>
+      <div>
+        <h1>КроссТекст Студия</h1>
+        <p>Целые предложения в бесконечной перпендикулярной цепи с плавной камерой</p>
+      </div>
+    </div>
+    <span class="badge">100% локально · Без внешних шрифтов · WebM</span>
+  </header>
+
+  <main class="workspace">
+    <!-- Left Controls -->
+    <aside class="controls">
+      <!-- Two Interactive Tables / Tabs -->
+      <div>
+        <div class="section-title">
+          <span>Конструктор строк</span>
+          <span class="hint-inline" id="chainStats">0 строк</span>
+        </div>
+
+        <div class="mode-tabs" id="modeTabs">
+          <button type="button" class="mode-tab active" data-mode="linked">
+            Со стыками<br /><span style="font-weight:400;opacity:0.85;">пересечения по букве</span>
+          </button>
+          <button type="button" class="mode-tab" data-mode="free">
+            Без стыков<br /><span style="font-weight:400;opacity:0.85;">свободный поток</span>
+          </button>
+        </div>
+
+        <!-- Tab 1: Linked (Intersections) -->
+        <div class="table-panel active" id="panelLinked">
+          <div class="add-row">
+            <input type="text" id="newLinkedInput" placeholder="Новое длинное предложение или слово..." />
+            <button type="button" class="btn btn-primary btn-sm" id="addLinkedBtn">+ Добавить</button>
+          </div>
+          <div class="field" style="margin-bottom:2px;">
+            <label for="bulkLinkedInput" class="hint-inline">Или вставьте целый текст (авто-нарезка по словам):</label>
+            <div class="add-row">
+              <input type="text" id="bulkLinkedInput" placeholder="Например: Привет ветер перемен приносит тепло..." />
+              <button type="button" class="btn btn-sm" id="splitLinkedBtn">Разбить</button>
+            </div>
+          </div>
+          <div class="rows-table" id="linkedRowsList"></div>
+          <div class="add-row" style="margin-top:2px;">
+            <button type="button" class="btn btn-sm" id="autoCrossBtn" style="flex:1;">✦ Больше перекрёстков (по полю)</button>
+            <button type="button" class="btn btn-sm" id="clearLinksBtn">Сброс стыков</button>
+          </div>
+          <div class="hint-inline">
+            Каждая строка ищет общую букву с предыдущей. Если общей буквы нет — строка аккуратно встанет с отступом.
+          </div>
+          <div class="presets-grid">
+            <button type="button" class="preset-btn" data-preset-mode="linked" data-preset-key="motivation">
+              <span>Шаблон: Мотивация (длинные фразы)</span><span>+</span>
+            </button>
+            <button type="button" class="preset-btn" data-preset-mode="linked" data-preset-key="atmosphere">
+              <span>Шаблон: Атмосфера и дорога</span><span>+</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Tab 2: Free flow (No intersections) -->
+        <div class="table-panel" id="panelFree">
+          <div class="add-row">
+            <input type="text" id="newFreeInput" placeholder="Новая фраза без пересечения..." />
+            <button type="button" class="btn btn-primary btn-sm" id="addFreeBtn">+ Добавить</button>
+          </div>
+          <div class="rows-table" id="freeRowsList"></div>
+          <div class="hint-inline">
+            Каждая новая строка рисуется с отступом от предыдущей под углом 90° или в ряд — без поиска общих букв.
+          </div>
+          <div class="presets-grid">
+            <button type="button" class="preset-btn" data-preset-mode="free" data-preset-key="poem">
+              <span>Шаблон: Поэтический вечер</span><span>+</span>
+            </button>
+            <button type="button" class="preset-btn" data-preset-mode="free" data-preset-key="cinema">
+              <span>Шаблон: Кинематографичный монолог</span><span>+</span>
+            </button>
+          </div>
+        </div>
+
+        <button type="button" class="btn btn-sm" id="applyLayoutBtn" style="width:100%;margin-top:10px;">
+          ↻ Применить к анимации
+        </button>
+      </div>
+
+      <div class="divider"></div>
+
+      <!-- Intersection Links -->
+      <div>
+        <div class="section-title">
+          <span>Пересечения слов</span>
+          <span class="hint-inline" id="chainStats">0 слов</span>
+        </div>
+        <div class="links-list" id="linksList"></div>
+        <div class="hint-inline" style="margin-top:6px;">
+          Если общих букв нет, следующее слово автоматически ставится со сдвигом.
+        </div>
+      </div>
+
+      <div class="divider"></div>
+
+      <!-- Camera & Animation -->
+      <div>
+        <div class="section-title">Камера и анимация</div>
+        <div class="field">
+          <label>Режим камеры</label>
+          <div class="segmented cols-2" id="cameraModeGroup">
+            <button type="button" class="seg-btn active" data-cam="follow">Следить за курсором</button>
+            <button type="button" class="seg-btn" data-cam="overview">Показать всё</button>
+          </div>
+        </div>
+        <div class="field">
+          <label for="letterEffect">Эффект появления букв</label>
+          <select id="letterEffect">
+            <option value="stamp">Удар штампом (кино-эффект)</option>
+            <option value="pop">Пружинистое появление</option>
+            <option value="slide">Выезд + затухание</option>
+            <option value="typewriter">Печатная машинка</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="charDelay">Скорость печати <span class="val" id="charDelayVal">110 мс/букву</span></label>
+          <input type="range" id="charDelay" min="40" max="280" step="10" value="110" />
+        </div>
+        <div class="field">
+          <label for="wordPause">Пауза между словами <span class="val" id="wordPauseVal">320 мс</span></label>
+          <input type="range" id="wordPause" min="0" max="900" step="40" value="320" />
+        </div>
+        <div class="field">
+          <label for="followZoom">Зум слежения <span class="val" id="followZoomVal">1.35×</span></label>
+          <input type="range" id="followZoom" min="0.8" max="2.4" step="0.05" value="1.35" />
+        </div>
+      </div>
+
+      <div class="divider"></div>
+
+      <!-- Format & Theme -->
+      <div>
+        <div class="section-title">Формат, тема и стиль</div>
+        <div class="field">
+          <label>Соотношение сторон</label>
+          <div class="segmented" id="aspectGroup">
+            <button type="button" class="seg-btn active" data-aspect="16:9">16:9</button>
+            <button type="button" class="seg-btn" data-aspect="9:16">9:16</button>
+            <button type="button" class="seg-btn" data-aspect="1:1">1:1</button>
+          </div>
+        </div>
+        <div class="field">
+          <label>Тема оформления</label>
+          <div class="segmented" id="themeGroup">
+            <button type="button" class="seg-btn active" data-theme="dark">Тёмная</button>
+            <button type="button" class="seg-btn" data-theme="cream">Кремовая</button>
+            <button type="button" class="seg-btn" data-theme="neon">Неон</button>
+          </div>
+        </div>
+        <div class="row-2" style="margin-bottom:10px;">
+          <div class="field" style="margin-bottom:0;">
+            <label for="fontFamily">Шрифт</label>
+            <select id="fontFamily">
+              <option value="mono">Моноширинный</option>
+              <option value="sans">Гротеск</option>
+            </select>
+          </div>
+          <div class="field" style="margin-bottom:0;">
+            <label for="cellSize">Сетка <span class="val" id="cellSizeVal">68 px</span></label>
+            <input type="range" id="cellSize" min="40" max="110" step="2" value="68" style="margin-top:8px;" />
+          </div>
+        </div>
+        <div class="row-4">
+          <div class="color-box">
+            <span>Фон</span>
+            <div class="color-input-wrap">
+              <input type="color" id="bgColor" value="#0d1017" />
+              <span class="color-hex" id="bgColorHex">#0D1017</span>
+            </div>
+          </div>
+          <div class="color-box">
+            <span>Текст</span>
+            <div class="color-input-wrap">
+              <input type="color" id="textColor" value="#f1f5f9" />
+              <span class="color-hex" id="textColorHex">#F1F5F9</span>
+            </div>
+          </div>
+          <div class="color-box">
+            <span>Пересечения</span>
+            <div class="color-input-wrap">
+              <input type="color" id="nodeColor" value="#818cf8" />
+              <span class="color-hex" id="nodeColorHex">#818CF8</span>
+            </div>
+          </div>
+          <div class="color-box">
+            <span>Активный курсор</span>
+            <div class="color-input-wrap">
+              <input type="color" id="activeColor" value="#fde047" />
+              <span class="color-hex" id="activeColorHex">#FDE047</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="divider"></div>
+
+      <!-- Toggles -->
+      <div class="toggles">
+        <label class="toggle-row">
+          <span>Показывать сетку</span>
+          <input type="checkbox" id="showGrid" checked />
+        </label>
+        <label class="toggle-row">
+          <span>Выделять узлы пересечений</span>
+          <input type="checkbox" id="highlightNodes" checked />
+        </label>
+        <label class="toggle-row">
+          <span>Искры и волны на стыках</span>
+          <input type="checkbox" id="enableParticles" checked />
+        </label>
+        <label class="toggle-row">
+          <span>Линия маршрута (луч)</span>
+          <input type="checkbox" id="showTrail" />
+        </label>
+        <label class="toggle-row">
+          <span>Зациклить превью</span>
+          <input type="checkbox" id="loopPreview" checked />
+        </label>
+      </div>
+    </aside>
+
+    <!-- Right Preview Stage -->
+    <section class="stage-panel">
+      <div class="stage-header">
+        <div class="stage-title">
+          <span class="status-dot" id="statusDot"></span>
+          <span id="stageStatus">Предпросмотр запущен</span>
+        </div>
+        <span class="badge" id="resolutionBadge">1280 × 720 · 30 fps</span>
+      </div>
+
+      <div class="canvas-container">
+        <canvas id="stageCanvas" width="1280" height="720"></canvas>
+      </div>
+
+      <div class="progress-wrap" id="progressWrap">
+        <div class="progress-bar" id="progressBar"></div>
+      </div>
+
+      <div class="actions">
+        <div class="btn-group">
+          <button type="button" class="btn btn-primary" id="playPauseBtn">⏸ Пауза</button>
+          <button type="button" class="btn" id="restartBtn">↺ Перезапустить</button>
+        </div>
+        <button type="button" class="btn btn-record" id="recordBtn">● Записать и скачать видео (.webm)</button>
+      </div>
+
+      <div class="status-text">
+        <span id="timelineInfo">Букв: 0 · Длительность ролика: ~0.0 с</span>
+        <span id="phaseInfo">Фаза: печать цепи</span>
+      </div>
+    </section>
+  </main>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    (function () {
+      const canvas = document.getElementById("stageCanvas");
+      const ctx = canvas.getContext("2d");
+
+      const el = {
+        modeTabs: document.getElementById("modeTabs"),
+        panelLinked: document.getElementById("panelLinked"),
+        panelFree: document.getElementById("panelFree"),
+        newLinkedInput: document.getElementById("newLinkedInput"),
+        addLinkedBtn: document.getElementById("addLinkedBtn"),
+        bulkLinkedInput: document.getElementById("bulkLinkedInput"),
+        splitLinkedBtn: document.getElementById("splitLinkedBtn"),
+        linkedRowsList: document.getElementById("linkedRowsList"),
+        autoCrossBtn: document.getElementById("autoCrossBtn"),
+        clearLinksBtn: document.getElementById("clearLinksBtn"),
+        newFreeInput: document.getElementById("newFreeInput"),
+        addFreeBtn: document.getElementById("addFreeBtn"),
+        freeRowsList: document.getElementById("freeRowsList"),
+        applyLayoutBtn: document.getElementById("applyLayoutBtn"),
+        chainStats: document.getElementById("chainStats"),
+        cameraModeGroup: document.getElementById("cameraModeGroup"),
+        letterEffect: document.getElementById("letterEffect"),
+        charDelay: document.getElementById("charDelay"),
+        charDelayVal: document.getElementById("charDelayVal"),
+        wordPause: document.getElementById("wordPause"),
+        wordPauseVal: document.getElementById("wordPauseVal"),
+        followZoom: document.getElementById("followZoom"),
+        followZoomVal: document.getElementById("followZoomVal"),
+        aspectGroup: document.getElementById("aspectGroup"),
+        themeGroup: document.getElementById("themeGroup"),
+        fontFamily: document.getElementById("fontFamily"),
+        cellSize: document.getElementById("cellSize"),
+        cellSizeVal: document.getElementById("cellSizeVal"),
+        bgColor: document.getElementById("bgColor"),
+        bgColorHex: document.getElementById("bgColorHex"),
+        textColor: document.getElementById("textColor"),
+        textColorHex: document.getElementById("textColorHex"),
+        nodeColor: document.getElementById("nodeColor"),
+        nodeColorHex: document.getElementById("nodeColorHex"),
+        activeColor: document.getElementById("activeColor"),
+        activeColorHex: document.getElementById("activeColorHex"),
+        showGrid: document.getElementById("showGrid"),
+        highlightNodes: document.getElementById("highlightNodes"),
+        enableParticles: document.getElementById("enableParticles"),
+        showTrail: document.getElementById("showTrail"),
+        loopPreview: document.getElementById("loopPreview"),
+        statusDot: document.getElementById("statusDot"),
+        stageStatus: document.getElementById("stageStatus"),
+        resolutionBadge: document.getElementById("resolutionBadge"),
+        progressWrap: document.getElementById("progressWrap"),
+        progressBar: document.getElementById("progressBar"),
+        playPauseBtn: document.getElementById("playPauseBtn"),
+        restartBtn: document.getElementById("restartBtn"),
+        recordBtn: document.getElementById("recordBtn"),
+        timelineInfo: document.getElementById("timelineInfo"),
+        phaseInfo: document.getElementById("phaseInfo"),
+        toast: document.getElementById("toast"),
+      };
+
+      const ASPECTS = {
+        "16:9": { w: 1280, h: 720 },
+        "9:16": { w: 720, h: 1280 },
+        "1:1": { w: 900, h: 900 },
+      };
+
+      const THEMES = {
+        dark: {
+          bg: "#0d1017",
+          text: "#f1f5f9",
+          node: "#818cf8",
+          active: "#fde047",
+          grid: "rgba(148, 163, 184, 0.12)",
+        },
+        cream: {
+          bg: "#f6f1e7",
+          text: "#1e293b",
+          node: "#c2410c",
+          active: "#0f766e",
+          grid: "rgba(30, 41, 59, 0.1)",
+        },
+        neon: {
+          bg: "#05070e",
+          text: "#e2e8f0",
+          node: "#22d3ee",
+          active: "#f472b6",
+          grid: "rgba(34, 211, 238, 0.14)",
+        },
+      };
+
+      const state = {
+        aspect: "16:9",
+        theme: "dark",
+        cameraMode: "follow",
+        editorMode: "linked", // "linked" | "free"
+        linkedRows: [
+          { text: "Привет", dir: "H", prevIdx: null, currIdx: null },
+          { text: "ветер перемен приносит вдохновение", dir: "V", prevIdx: 3, currIdx: 0 },
+          { text: "единый ритм помогает двигаться дальше", dir: "H", prevIdx: null, currIdx: null },
+          { text: "энергия нового дня открывает горизонты", dir: "V", prevIdx: null, currIdx: null },
+        ],
+        freeRows: [
+          { text: "Тихий рассвет над сонным городом", dir: "H" },
+          { text: "Холодный воздух пахнет хвоей и дождём", dir: "V" },
+          { text: "Мы пишем историю шаг за шагом", dir: "H" },
+          { text: "И каждое слово находит свой свет", dir: "V" },
+        ],
+        layout: null, // { placements, events, bounds, totalDurationMs, typingEndMs, pulloutEndMs }
+        isPlaying: true,
+        elapsedMs: 0,
+        lastTimestamp: 0,
+        rafId: null,
+        camX: 0,
+        camY: 0,
+        camZoom: 1,
+        shakePower: 0,
+        particles: [],
+        lastEventIdx: -1,
+        isRecording: false,
+        recorder: null,
+        chunks: [],
+      };
+
+      const PRESETS = {
+        linked: {
+          motivation: [
+            { text: "Начинай действовать прямо сейчас", dir: "H", prevIdx: null, currIdx: null },
+            { text: "сильные мечты требуют смелых шагов", dir: "V", prevIdx: null, currIdx: null },
+            { text: "внутренний свет ведёт тебя вперёд", dir: "H", prevIdx: null, currIdx: null },
+            { text: "только вперёд к большой вершине", dir: "V", prevIdx: null, currIdx: null },
+          ],
+          atmosphere: [
+            { text: "Длинная дорога уходит к морю", dir: "H", prevIdx: null, currIdx: null },
+            { text: "утренний туман медленно тает", dir: "V", prevIdx: null, currIdx: null },
+            { text: "тёплый ветер листает страницы", dir: "H", prevIdx: null, currIdx: null },
+            { text: "спокойствие наполняет каждую мысль", dir: "V", prevIdx: null, currIdx: null },
+          ],
+        },
+        free: {
+          poem: [
+            { text: "Вечерние огни отражаются в мокром асфальте", dir: "H" },
+            { text: "Где-то далеко шумит последний поезд", dir: "V" },
+            { text: "Хорошие мысли всегда приходят в тишине", dir: "H" },
+            { text: "Сохраняй тепло даже в холодный сезон", dir: "V" },
+          ],
+          cinema: [
+            { text: "Кадр за кадром складывается большая картина", dir: "H" },
+            { text: "Не бойся менять угол зрения", dir: "V" },
+            { text: "Каждая пауза усиливает главный смысл", dir: "H" },
+            { text: "Финал всегда начинается с первого слова", dir: "V" },
+          ],
+        },
+      };
+
+      function showToast(msg) {
+        el.toast.textContent = msg;
+        el.toast.classList.add("show");
+        clearTimeout(showToast._t);
+        showToast._t = setTimeout(() => el.toast.classList.remove("show"), 3200);
+      }
+
+      function normalizeChar(ch) {
+        return ch.toLowerCase().replace("ё", "е");
+      }
+
+      function parseSentence(raw) {
+        return raw
+          .split(/\s+/)
+          .map((w) => w.replace(/^[^а-яА-ЯёЁa-zA-Z0-9-]+|[^а-яА-ЯёЁa-zA-Z0-9-]+$/g, ""))
+          .filter((w) => w.length > 0);
+      }
+
+      function findMatches(prevWord, currWord) {
+        const matches = [];
+        const pChars = Array.from(prevWord);
+        const cChars = Array.from(currWord);
+
+        for (let i = 0; i < pChars.length; i++) {
+          if (pChars[i] === " ") continue;
+          for (let j = 0; j < cChars.length; j++) {
+            if (cChars[j] === " ") continue;
+            if (normalizeChar(pChars[i]) === normalizeChar(cChars[j])) {
+              const prevRatio = pChars.length > 1 ? i / (pChars.length - 1) : 1;
+              const currRatio = cChars.length > 1 ? j / (cChars.length - 1) : 0;
+              const score = prevRatio * 1.4 + (1 - currRatio) * 1.8 + (j === 0 ? 0.35 : 0);
+              matches.push({
+                prevIdx: i,
+                currIdx: j,
+                char: pChars[i],
+                score,
+              });
+            }
+          }
+        }
+
+        matches.sort((a, b) => b.score - a.score);
+        return matches;
+      }
+
+      // Searches intersections not only with the previous row, but against all already placed cells
+      function findBestFieldAnchor(word, dir, cellMap, preferredPrevIdx, preferredCurrIdx) {
+        const chars = Array.from(word);
+        const candidates = [];
+
+        cellMap.forEach((cellObj) => {
+          for (let j = 0; j < chars.length; j++) {
+            if (chars[j] === " ") continue;
+            if (normalizeChar(cellObj.char) !== normalizeChar(chars[j])) continue;
+
+            const startX = dir === "H" ? cellObj.gx - j : cellObj.gx;
+            const startY = dir === "H" ? cellObj.gy : cellObj.gy - j;
+
+            // Check collisions: allow only matching letters, reject conflicting characters
+            let conflicts = 0;
+            let extraHits = 0;
+            for (let k = 0; k < chars.length; k++) {
+              if (chars[k] === " ") continue;
+              const gx = dir === "H" ? startX + k : startX;
+              const gy = dir === "H" ? startY : startY + k;
+              const existing = cellMap.get(`${gx},${gy}`);
+              if (existing) {
+                if (normalizeChar(existing.char) === normalizeChar(chars[k])) {
+                  extraHits++;
+                } else {
+                  conflicts++;
+                }
+              }
+            }
+
+            if (conflicts === 0) {
+              const isPreferred =
+                preferredPrevIdx !== null &&
+                preferredCurrIdx !== null &&
+                j === preferredCurrIdx &&
+                cellObj.wordIndices &&
+                cellObj.wordIndices.includes(preferredPrevIdx);
+
+              candidates.push({
+                startX,
+                startY,
+                extraHits,
+                isPreferred,
+                anchorChar: cellObj.char,
+                currIdx: j,
+              });
+            }
+          }
+        });
+
+        if (candidates.length === 0) return null;
+        candidates.sort((a, b) => {
+          if (a.isPreferred !== b.isPreferred) return b.isPreferred ? 1 : -1;
+          return b.extraHits - a.extraHits;
+        });
+        return candidates[0];
+      }
+
+      function buildLayout() {
+        const rows = state.editorMode === "linked" ? state.linkedRows : state.freeRows;
+        const activeRows = rows.filter((r) => r.text && r.text.trim().length > 0);
+
+        const cell = parseInt(el.cellSize.value, 10) || 68;
+        const charDelay = parseInt(el.charDelay.value, 10) || 110;
+        const wordPause = parseInt(el.wordPause.value, 10) || 320;
+
+        if (activeRows.length === 0) {
+          state.layout = {
+            placements: [],
+            events: [],
+            links: [],
+            cellMap: new Map(),
+            bounds: { minX: -2, maxX: 2, minY: -2, maxY: 2 },
+            cell,
+            typingEndMs: 0,
+            pulloutStartMs: 0,
+            pulloutDurationMs: 1200,
+            totalDurationMs: 2000,
+          };
+          renderTablesUI();
+          updateMetaUI();
+          return;
+        }
+
+        const placements = [];
+        const links = [];
+        const cellMap = new Map();
+        const events = [];
+        let cursorTime = 220;
+
+        let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+
+        function registerBounds(gx, gy) {
+          if (gx < minX) minX = gx;
+          if (gx > maxX) maxX = gx;
+          if (gy < minY) minY = gy;
+          if (gy > maxY) maxY = gy;
+        }
+
+        activeRows.forEach((rowObj, wIdx) => {
+          const word = rowObj.text.trim();
+          const dir = rowObj.dir === "V" ? "V" : "H";
+          const chars = Array.from(word);
+          let startX = 0;
+          let startY = 0;
+
+          if (wIdx === 0) {
+            startX = 0;
+            startY = 0;
+          } else {
+            const prev = placements[wIdx - 1];
+            const prevChars = Array.from(prev.word);
+            const endX = prev.dir === "H" ? prev.startX + prevChars.length - 1 : prev.startX;
+            const endY = prev.dir === "H" ? prev.startY : prev.startY + prevChars.length - 1;
+
+            if (state.editorMode === "linked") {
+              const matches = findMatches(prev.word, word);
+              let chosen = null;
+
+              if (rowObj.prevIdx !== null && rowObj.currIdx !== null) {
+                chosen = matches.find((m) => m.prevIdx === rowObj.prevIdx && m.currIdx === rowObj.currIdx) || null;
+              }
+              if (!chosen && matches.length > 0) {
+                chosen = matches[0];
+              }
+
+              const fieldAnchor = findBestFieldAnchor(
+                word,
+                dir,
+                cellMap,
+                wIdx - 1,
+                chosen ? chosen.currIdx : rowObj.currIdx
+              );
+
+              if (fieldAnchor) {
+                startX = fieldAnchor.startX;
+                startY = fieldAnchor.startY;
+                links.push({
+                  wIdx,
+                  prevWord: prev.word,
+                  currWord: word,
+                  dir,
+                  matches,
+                  chosen: chosen || { char: fieldAnchor.anchorChar, currIdx: fieldAnchor.currIdx },
+                  extraHits: fieldAnchor.extraHits,
+                  fallback: false,
+                });
+              } else if (chosen) {
+                const anchorX = prev.dir === "H" ? prev.startX + chosen.prevIdx : prev.startX;
+                const anchorY = prev.dir === "H" ? prev.startY : prev.startY + chosen.prevIdx;
+                startX = dir === "H" ? anchorX - chosen.currIdx : anchorX;
+                startY = dir === "H" ? anchorY : anchorY - chosen.currIdx;
+
+                links.push({
+                  wIdx,
+                  prevWord: prev.word,
+                  currWord: word,
+                  dir,
+                  matches,
+                  chosen,
+                  fallback: false,
+                });
+              } else {
+                startX = dir === "V" ? endX : endX + 2;
+                startY = dir === "V" ? endY + 2 : endY;
+                links.push({
+                  wIdx,
+                  prevWord: prev.word,
+                  currWord: word,
+                  dir,
+                  matches: [],
+                  chosen: null,
+                  fallback: true,
+                });
+              }
+            } else {
+              // Free flow mode: clean gap without forced letter intersection
+              if (dir === "V") {
+                startX = endX + 1;
+                startY = endY + 2;
+              } else {
+                startX = endX + 2;
+                startY = endY + 1;
+              }
+            }
+          }
+
+          placements.push({ word, dir, startX, startY, wIdx });
+
+          chars.forEach((ch, cIdx) => {
+            const gx = dir === "H" ? startX + cIdx : startX;
+            const gy = dir === "H" ? startY : startY + cIdx;
+            if (ch === " ") {
+              cursorTime += Math.round(charDelay * 0.45);
+              return;
+            }
+            const key = `${gx},${gy}`;
+            registerBounds(gx, gy);
+
+            let cellObj = cellMap.get(key);
+            if (!cellObj) {
+              cellObj = {
+                gx,
+                gy,
+                char: ch,
+                appearMs: cursorTime,
+                isIntersection: false,
+                wordIndices: [wIdx],
+              };
+              cellMap.set(key, cellObj);
+              events.push({
+                gx,
+                gy,
+                char: ch,
+                startMs: cursorTime,
+                wIdx,
+                dir,
+              });
+              cursorTime += charDelay;
+            } else {
+              cellObj.isIntersection = true;
+              cellObj.wordIndices.push(wIdx);
+              events.push({
+                gx,
+                gy,
+                char: ch,
+                startMs: cursorTime,
+                wIdx,
+                dir,
+                isRevisit: true,
+              });
+              cursorTime += Math.round(charDelay * 0.5);
+            }
+          });
+
+          if (wIdx < activeRows.length - 1) {
+            cursorTime += wordPause;
+          }
+        });
+
+        const typingEndMs = cursorTime;
+        const pulloutStartMs = typingEndMs + 350;
+        const pulloutDurationMs = 1600;
+        const holdEndMs = pulloutStartMs + pulloutDurationMs + 1600;
+
+        state.layout = {
+          placements,
+          links,
+          events,
+          cellMap,
+          bounds: { minX, maxX, minY, maxY },
+          cell,
+          typingEndMs,
+          pulloutStartMs,
+          pulloutDurationMs,
+          totalDurationMs: holdEndMs,
+        };
+
+        renderTablesUI();
+        updateMetaUI();
+      }
+
+      function renderTablesUI() {
+        const list = state.editorMode === "linked" ? state.linkedRows : state.freeRows;
+        el.chainStats.textContent = `${list.length} строк · ${state.editorMode === "linked" ? "со стыками" : "без стыков"}`;
+
+        renderSingleTable(el.linkedRowsList, state.linkedRows, true);
+        renderSingleTable(el.freeRowsList, state.freeRows, false);
+      }
+
+      function renderSingleTable(container, rows, isLinked) {
+        container.innerHTML = "";
+        if (rows.length === 0) {
+          container.innerHTML = `<div class="hint-inline">Список пуст — добавьте предложение выше или выберите шаблон.</div>`;
+          return;
+        }
+
+        rows.forEach((row, idx) => {
+          const item = document.createElement("div");
+          item.className = "row-item";
+
+          const top = document.createElement("div");
+          top.className = "row-item-top";
+
+          const num = document.createElement("span");
+          num.className = "row-index";
+          num.textContent = String(idx + 1);
+
+          const input = document.createElement("input");
+          input.type = "text";
+          input.value = row.text;
+          input.addEventListener("change", () => {
+            row.text = input.value;
+            if (isLinked) {
+              row.prevIdx = null;
+              row.currIdx = null;
+            }
+            buildLayout();
+            restartAnimation();
+          });
+
+          top.appendChild(num);
+          top.appendChild(input);
+          item.appendChild(top);
+
+          const controls = document.createElement("div");
+          controls.className = "row-item-controls";
+
+          const leftGroup = document.createElement("div");
+          leftGroup.className = "mini-actions";
+
+          const dirBtn = document.createElement("button");
+          dirBtn.type = "button";
+          dirBtn.className = "dir-toggle";
+          dirBtn.textContent = row.dir === "V" ? "↓ Вертикально" : "→ Горизонтально";
+          dirBtn.addEventListener("click", () => {
+            row.dir = row.dir === "V" ? "H" : "V";
+            buildLayout();
+            restartAnimation();
+          });
+          leftGroup.appendChild(dirBtn);
+
+          if (isLinked && idx > 0) {
+            const prevText = rows[idx - 1].text || "";
+            const matches = findMatches(prevText, row.text || "");
+            if (matches.length > 0) {
+              const sel = document.createElement("select");
+              sel.className = "link-select";
+              const chosenMatch =
+                (row.prevIdx !== null && row.currIdx !== null
+                  ? matches.find((m) => m.prevIdx === row.prevIdx && m.currIdx === row.currIdx)
+                  : null) || matches[0];
+
+              matches.slice(0, 14).forEach((m) => {
+                const opt = document.createElement("option");
+                opt.value = `${m.prevIdx}:${m.currIdx}`;
+                opt.textContent = `«${m.char}» (${m.prevIdx + 1}↔${m.currIdx + 1})`;
+                if (chosenMatch && m.prevIdx === chosenMatch.prevIdx && m.currIdx === chosenMatch.currIdx) {
+                  opt.selected = true;
+                }
+                sel.appendChild(opt);
+              });
+              matches.slice(0, 40).forEach((m) => {
+                const opt = document.createElement("option");
+                opt.value = `${m.prevIdx}:${m.currIdx}`;
+                opt.textContent = `«${m.char}» (${m.prevIdx + 1}↔${m.currIdx + 1})`;
+                if (chosenMatch && m.prevIdx === chosenMatch.prevIdx && m.currIdx === chosenMatch.currIdx) {
+                  opt.selected = true;
+                }
+                sel.appendChild(opt);
+              });
+              sel.addEventListener("change", () => {
+                const [p, c] = sel.value.split(":").map((n) => parseInt(n, 10));
+                row.prevIdx = p;
+                row.currIdx = c;
+                buildLayout();
+                restartAnimation();
+              });
+              leftGroup.appendChild(sel);
+            } else {
+              const noMatch = document.createElement("span");
+              noMatch.className = "hint-inline";
+              noMatch.style.color = "#fbbf24";
+              noMatch.textContent = "нет общей буквы";
+              leftGroup.appendChild(noMatch);
+            }
+          }
+
+          const rightGroup = document.createElement("div");
+          rightGroup.className = "mini-actions";
+
+          const upBtn = document.createElement("button");
+          upBtn.type = "button";
+          upBtn.className = "icon-btn";
+          upBtn.title = "Выше";
+          upBtn.textContent = "↑";
+          upBtn.disabled = idx === 0;
+          upBtn.addEventListener("click", () => {
+            [rows[idx - 1], rows[idx]] = [rows[idx], rows[idx - 1]];
+            if (isLinked) {
+              rows[idx - 1].prevIdx = null;
+              rows[idx - 1].currIdx = null;
+              rows[idx].prevIdx = null;
+              rows[idx].currIdx = null;
+            }
+            buildLayout();
+            restartAnimation();
+          });
+
+          const downBtn = document.createElement("button");
+          downBtn.type = "button";
+          downBtn.className = "icon-btn";
+          downBtn.title = "Ниже";
+          downBtn.textContent = "↓";
+          downBtn.disabled = idx === rows.length - 1;
+          downBtn.addEventListener("click", () => {
+            [rows[idx + 1], rows[idx]] = [rows[idx], rows[idx + 1]];
+            if (isLinked) {
+              rows[idx + 1].prevIdx = null;
+              rows[idx + 1].currIdx = null;
+              rows[idx].prevIdx = null;
+              rows[idx].currIdx = null;
+            }
+            buildLayout();
+            restartAnimation();
+          });
+
+          const delBtn = document.createElement("button");
+          delBtn.type = "button";
+          delBtn.className = "icon-btn danger";
+          delBtn.title = "Удалить";
+          delBtn.textContent = "×";
+          delBtn.addEventListener("click", () => {
+            rows.splice(idx, 1);
+            buildLayout();
+            restartAnimation();
+          });
+
+          rightGroup.appendChild(upBtn);
+          rightGroup.appendChild(downBtn);
+          rightGroup.appendChild(delBtn);
+
+          controls.appendChild(leftGroup);
+          controls.appendChild(rightGroup);
+          item.appendChild(controls);
+
+          container.appendChild(item);
+        });
+      }
+
+      function updateMetaUI() {
+        const durSec = (state.layout.totalDurationMs / 1000).toFixed(1);
+        el.timelineInfo.textContent = `Букв в сетке: ${state.layout.cellMap.size} · Длительность ролика: ~${durSec} с`;
+      }
+
+      function getFontStack() {
+        return el.fontFamily.value === "mono"
+          ? 'Consolas, "Courier New", monospace'
+          : '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif';
+      }
+
+      function easeOutCubic(t) {
+        return 1 - Math.pow(1 - t, 3);
+      }
+
+      function easeInOutCubic(t) {
+        return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+      }
+
+      function easeOutBack(t) {
+        const c1 = 1.70158;
+        const c3 = c1 + 1;
+        return 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2);
+      }
+
+      function computeOverviewCamera() {
+        const { bounds, cell } = state.layout;
+        const worldW = Math.max(cell * 3, (bounds.maxX - bounds.minX + 2.6) * cell);
+        const worldH = Math.max(cell * 3, (bounds.maxY - bounds.minY + 2.6) * cell);
+        const centerX = ((bounds.minX + bounds.maxX) / 2) * cell;
+        const centerY = ((bounds.minY + bounds.maxY) / 2) * cell;
+        const zoom = Math.min(canvas.width / worldW, canvas.height / worldH) * 0.92;
+        return { x: centerX, y: centerY, zoom: Math.max(0.18, Math.min(1.6, zoom)) };
+      }
+
+      function render(timeMs, dtMs) {
+        const layout = state.layout;
+        const w = canvas.width;
+        const h = canvas.height;
+        const cell = layout.cell;
+
+        const bgColor = el.bgColor.value;
+        const textColor = el.textColor.value;
+        const nodeColor = el.nodeColor.value;
+        const activeColor = el.activeColor.value;
+        const themeObj = THEMES[state.theme] || THEMES.dark;
+        const showGrid = el.showGrid.checked;
+        const highlightNodes = el.highlightNodes.checked;
+        const enableParticles = el.enableParticles.checked;
+        const showTrail = el.showTrail.checked;
+        const effect = el.letterEffect.value;
+
+        // Find active event at current timeMs
+        let activeEvent = layout.events[0] || { gx: 0, gy: 0, startMs: 0 };
+        let activeIdx = 0;
+        for (let i = 0; i < layout.events.length; i++) {
+          if (layout.events[i].startMs <= timeMs) {
+            activeEvent = layout.events[i];
+            activeIdx = i;
+          } else {
+            break;
+          }
+        }
+
+        // Spawn burst particles & micro-shake when hitting a new letter
+        if (activeIdx !== state.lastEventIdx && timeMs > 50 && activeEvent) {
+          state.lastEventIdx = activeIdx;
+          const cellObj = layout.cellMap.get(`${activeEvent.gx},${activeEvent.gy}`);
+          const isNodeHit = (cellObj && cellObj.isIntersection) || activeEvent.isRevisit;
+          if (enableParticles) {
+            const count = isNodeHit ? 18 : 6;
+            const px = activeEvent.gx * cell;
+            const py = activeEvent.gy * cell;
+            const pColor = isNodeHit ? activeColor : nodeColor;
+            for (let k = 0; k < count; k++) {
+              const angle = (Math.PI * 2 * k) / count + Math.random() * 0.4;
+              const speed = (isNodeHit ? 120 : 60) + Math.random() * (isNodeHit ? 140 : 60);
+              state.particles.push({
+                x: px,
+                y: py,
+                vx: Math.cos(angle) * speed,
+                vy: Math.sin(angle) * speed,
+                life: 1,
+                decay: 1.4 + Math.random() * 1.1,
+                size: isNodeHit ? 4 + Math.random() * 4 : 2.5 + Math.random() * 2,
+                color: pColor,
+              });
+            }
+          }
+          if (isNodeHit) {
+            state.shakePower = Math.max(state.shakePower, 10);
+          } else if (effect === "stamp") {
+            state.shakePower = Math.max(state.shakePower, 3.5);
+          }
+        }
+
+        // Camera target calculation
+        const overview = computeOverviewCamera();
+        let targetX = overview.x;
+        let targetY = overview.y;
+        let targetZoom = overview.zoom;
+
+        if (state.cameraMode === "follow" && layout.events.length > 0) {
+          const followZoom = parseFloat(el.followZoom.value) || 1.35;
+          if (timeMs < layout.pulloutStartMs) {
+            targetX = activeEvent.gx * cell;
+            targetY = activeEvent.gy * cell;
+            targetZoom = followZoom;
+            el.phaseInfo.textContent = "Фаза: печать и слежение камеры";
+          } else {
+            const p = Math.min(1, (timeMs - layout.pulloutStartMs) / layout.pulloutDurationMs);
+            const eased = easeInOutCubic(p);
+            const lastEv = layout.events[layout.events.length - 1];
+            targetX = lastEv.gx * cell + (overview.x - lastEv.gx * cell) * eased;
+            targetY = lastEv.gy * cell + (overview.y - lastEv.gy * cell) * eased;
+            targetZoom = followZoom + (overview.zoom - followZoom) * eased;
+            el.phaseInfo.textContent = p < 1 ? "Фаза: плавный отъезд камеры" : "Фаза: общий план предложения";
+          }
+        } else {
+          el.phaseInfo.textContent = "Фаза: общий план";
+        }
+
+        // Smooth exponential damping
+        const lerp = 1 - Math.exp(-Math.min(0.06, (dtMs || 16) / 1000) * 6.5);
+        if (timeMs < 30) {
+          state.camX = targetX;
+          state.camY = targetY;
+          state.camZoom = targetZoom;
+        } else {
+          state.camX += (targetX - state.camX) * lerp;
+          state.camY += (targetY - state.camY) * lerp;
+          state.camZoom += (targetZoom - state.camZoom) * lerp;
+        }
+
+        // Decay camera shake
+        const dtSec = Math.min(0.05, (dtMs || 16) / 1000);
+        state.shakePower *= Math.pow(0.001, dtSec);
+        const shakeX = (Math.random() * 2 - 1) * state.shakePower;
+        const shakeY = (Math.random() * 2 - 1) * state.shakePower;
+
+        // Clear background
+        ctx.fillStyle = bgColor;
+        ctx.fillRect(0, 0, w, h);
+
+        // Subtle vignette glow
+        const vig = ctx.createRadialGradient(w / 2, h / 2, Math.min(w, h) * 0.1, w / 2, h / 2, Math.max(w, h) * 0.72);
+        vig.addColorStop(0, "rgba(255,255,255,0.03)");
+        vig.addColorStop(1, "rgba(0,0,0,0.28)");
+        ctx.fillStyle = vig;
+        ctx.fillRect(0, 0, w, h);
+
+        ctx.save();
+        ctx.translate(w / 2 + shakeX, h / 2 + shakeY);
+        ctx.scale(state.camZoom, state.camZoom);
+        ctx.translate(-state.camX, -state.camY);
+
+        // Optional grid
+        if (showGrid) {
+          const halfW = (w / 2) / state.camZoom;
+          const halfH = (h / 2) / state.camZoom;
+          const startGX = Math.floor((state.camX - halfW) / cell) - 1;
+          const endGX = Math.ceil((state.camX + halfW) / cell) + 1;
+          const startGY = Math.floor((state.camY - halfH) / cell) - 1;
+          const endGY = Math.ceil((state.camY + halfH) / cell) + 1;
+
+          ctx.strokeStyle = themeObj.grid;
+          ctx.lineWidth = Math.max(0.8, 1.2 / state.camZoom);
+          ctx.beginPath();
+          for (let gx = startGX; gx <= endGX; gx++) {
+            const x = gx * cell - cell / 2;
+            ctx.moveTo(x, startGY * cell - cell / 2);
+            ctx.lineTo(x, endGY * cell + cell / 2);
+          }
+          for (let gy = startGY; gy <= endGY; gy++) {
+            const y = gy * cell - cell / 2;
+            ctx.moveTo(startGX * cell - cell / 2, y);
+            ctx.lineTo(endGX * cell + cell / 2, y);
+          }
+          ctx.stroke();
+        }
+
+        // Animated trail line connecting visited letters
+        if (showTrail && layout.events.length > 1) {
+          ctx.save();
+          ctx.strokeStyle = activeColor;
+          ctx.globalAlpha = 0.28;
+          ctx.lineWidth = Math.max(2, cell * 0.06);
+          ctx.lineJoin = "round";
+          ctx.lineCap = "round";
+          ctx.shadowColor = activeColor;
+          ctx.shadowBlur = 12;
+          ctx.beginPath();
+          let started = false;
+          for (let i = 0; i <= activeIdx && i < layout.events.length; i++) {
+            const ev = layout.events[i];
+            if (ev.startMs > timeMs) break;
+            const px = ev.gx * cell;
+            const py = ev.gy * cell;
+            if (!started) {
+              ctx.moveTo(px, py);
+              started = true;
+            } else {
+              ctx.lineTo(px, py);
+            }
+          }
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        // Draw cells
+        const fontSize = Math.round(cell * 0.68);
+        const fontStack = getFontStack();
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+
+        layout.cellMap.forEach((cellObj) => {
+          if (timeMs < cellObj.appearMs) return;
+          const age = timeMs - cellObj.appearMs;
+          const t = Math.min(1, age / 280);
+          const x = cellObj.gx * cell;
+          const y = cellObj.gy * cell;
+
+          const isActive =
+            timeMs < layout.typingEndMs + 180 &&
+            activeEvent &&
+            activeEvent.gx === cellObj.gx &&
+            activeEvent.gy === cellObj.gy;
+
+          const isNode = highlightNodes && cellObj.isIntersection;
+
+          // Shockwave ring on fresh appearance
+          if (enableParticles && age < 420 && (isNode || effect === "stamp")) {
+            const waveT = age / 420;
+            const radius = cell * (0.45 + waveT * (isNode ? 1.1 : 0.65));
+            ctx.save();
+            ctx.strokeStyle = isNode ? activeColor : nodeColor;
+            ctx.globalAlpha = (1 - waveT) * (isNode ? 0.65 : 0.35);
+            ctx.lineWidth = (1 - waveT) * (isNode ? 4 : 2);
+            ctx.beginPath();
+            ctx.arc(x, y, radius, 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.restore();
+          }
+
+          // Cell background highlight
+          if (isActive || isNode) {
+            const boxSize = cell * 0.9;
+            ctx.save();
+            const color = isActive ? activeColor : nodeColor;
+            ctx.globalAlpha = isActive ? 0.24 : 0.16;
+            ctx.fillStyle = color;
+            roundRect(ctx, x - boxSize / 2, y - boxSize / 2, boxSize, boxSize, cell * 0.16);
+            ctx.fill();
+
+            ctx.globalAlpha = isActive ? 0.9 : 0.55;
+            ctx.strokeStyle = color;
+            ctx.lineWidth = isActive ? 3 : 2;
+            roundRect(ctx, x - boxSize / 2, y - boxSize / 2, boxSize, boxSize, cell * 0.16);
+            ctx.stroke();
+            ctx.restore();
+          }
+
+          // Letter animation transform
+          let alpha = 1;
+          let scale = 1;
+          let dy = 0;
+          let rot = 0;
+
+          if (effect === "stamp") {
+            alpha = Math.min(1, t * 2.5);
+            scale = t < 0.7 ? 1.85 - easeOutCubic(t / 0.7) * 0.9 : 0.95 + ((t - 0.7) / 0.3) * 0.05;
+            rot = (1 - easeOutCubic(t)) * (cellObj.gx % 2 === 0 ? -0.22 : 0.22);
+          } else if (effect === "typewriter") {
+            alpha = t > 0.05 ? 1 : 0;
+            scale = 1 + (1 - easeOutCubic(t)) * 0.18;
+          } else if (effect === "slide") {
+            alpha = easeOutCubic(t);
+            dy = (1 - easeOutCubic(t)) * cell * 0.28;
+          } else if (effect === "pop") {
+            alpha = Math.min(1, t * 2);
+            scale = 0.4 + 0.6 * easeOutBack(t);
+          }
+
+          ctx.save();
+          ctx.translate(x, y + dy);
+          ctx.rotate(rot);
+          ctx.scale(scale, scale);
+          ctx.globalAlpha = alpha;
+          ctx.font = `${isNode ? "800" : "700"} ${fontSize}px ${fontStack}`;
+          ctx.fillStyle = isActive ? activeColor : isNode ? nodeColor : textColor;
+
+          if (isActive || (state.theme === "neon" && isNode)) {
+            ctx.shadowColor = isActive ? activeColor : nodeColor;
+            ctx.shadowBlur = 18;
+          }
+          ctx.fillText(cellObj.char, 0, cell * 0.03);
+          ctx.restore();
+        });
+
+        // Update and draw particles
+        if (state.particles.length > 0) {
+          for (let i = state.particles.length - 1; i >= 0; i--) {
+            const p = state.particles[i];
+            p.x += p.vx * dtSec;
+            p.y += p.vy * dtSec;
+            p.vx *= 0.94;
+            p.vy *= 0.94;
+            p.life -= p.decay * dtSec;
+            if (p.life <= 0) {
+              state.particles.splice(i, 1);
+              continue;
+            }
+            ctx.save();
+            ctx.globalAlpha = Math.max(0, p.life);
+            ctx.fillStyle = p.color;
+            ctx.shadowColor = p.color;
+            ctx.shadowBlur = 10;
+            ctx.beginPath();
+            ctx.arc(p.x, p.y, p.size * p.life, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+          }
+        }
+
+        ctx.restore();
+
+        // Recording progress bar
+        if (state.isRecording) {
+          const pct = Math.min(100, Math.round((timeMs / layout.totalDurationMs) * 100));
+          el.progressBar.style.width = `${pct}%`;
+        }
+      }
+
+      function roundRect(context, x, y, width, height, radius) {
+        const r = Math.min(radius, width / 2, height / 2);
+        context.beginPath();
+        context.moveTo(x + r, y);
+        context.arcTo(x + width, y, x + width, y + height, r);
+        context.arcTo(x + width, y + height, x, y + height, r);
+        context.arcTo(x, y + height, x, y, r);
+        context.arcTo(x, y, x + width, y, r);
+        context.closePath();
+      }
+
+      function tick(timestamp) {
+        if (!state.lastTimestamp) state.lastTimestamp = timestamp;
+        const dt = Math.min(60, timestamp - state.lastTimestamp);
+        state.lastTimestamp = timestamp;
+
+        if (state.isPlaying) {
+          state.elapsedMs += dt;
+          if (state.elapsedMs >= state.layout.totalDurationMs) {
+            if (state.isRecording) {
+              state.elapsedMs = state.layout.totalDurationMs;
+              render(state.elapsedMs, dt);
+              stopRecording();
+              return;
+            } else if (el.loopPreview.checked) {
+              state.elapsedMs = 0;
+            } else {
+              state.elapsedMs = state.layout.totalDurationMs;
+              state.isPlaying = false;
+              el.playPauseBtn.textContent = "▶ Продолжить";
+              el.stageStatus.textContent = "Предпросмотр завершён";
+            }
+          }
+        }
+
+        render(state.elapsedMs, dt);
+        state.rafId = requestAnimationFrame(tick);
+      }
+
+      function restartAnimation() {
+        state.elapsedMs = 0;
+        state.isPlaying = true;
+        state.lastTimestamp = 0;
+        state.lastEventIdx = -1;
+        state.particles = [];
+        state.shakePower = 0;
+        el.playPauseBtn.textContent = "⏸ Пауза";
+        el.stageStatus.textContent = state.isRecording ? "Идёт запись видео..." : "Предпросмотр запущен";
+      }
+
+      function startRecording() {
+        if (state.isRecording) return;
+        if (!canvas.captureStream || typeof MediaRecorder === "undefined") {
+          showToast("Ваш браузер не поддерживает запись видео через MediaRecorder API.");
+          return;
+        }
+
+        const stream = canvas.captureStream(30);
+        const mimeTypes = ["video/webm;codecs=vp9", "video/webm;codecs=vp8", "video/webm"];
+        const mimeType = mimeTypes.find((m) => MediaRecorder.isTypeSupported(m)) || "";
+
+        try {
+          state.recorder = mimeType
+            ? new MediaRecorder(stream, { mimeType, videoBitsPerSecond: 5_000_000 })
+            : new MediaRecorder(stream);
+        } catch (err) {
+          showToast("Ошибка запуска записи: " + err.message);
+          return;
+        }
+
+        state.chunks = [];
+        state.isRecording = true;
+        el.recordBtn.disabled = true;
+        el.restartBtn.disabled = true;
+        el.playPauseBtn.disabled = true;
+        el.statusDot.classList.add("recording");
+        el.progressWrap.classList.add("visible");
+        el.progressBar.style.width = "0%";
+
+        state.recorder.ondataavailable = (e) => {
+          if (e.data && e.data.size > 0) state.chunks.push(e.data);
+        };
+
+        state.recorder.onstop = () => {
+          const blob = new Blob(state.chunks, { type: "video/webm" });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement("a");
+          a.href = url;
+          a.download = `crosstext_sentence_${state.aspect.replace(":", "x")}.webm`;
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          setTimeout(() => URL.revokeObjectURL(url), 5000);
+
+          state.isRecording = false;
+          el.recordBtn.disabled = false;
+          el.restartBtn.disabled = false;
+          el.playPauseBtn.disabled = false;
+          el.statusDot.classList.remove("recording");
+          el.stageStatus.textContent = "Видео готово и скачано!";
+          showToast("Видео (.webm) успешно сохранено на устройство.");
+        };
+
+        state.recorder.start();
+        restartAnimation();
+      }
+
+      function stopRecording() {
+        if (state.recorder && state.recorder.state !== "inactive") {
+          setTimeout(() => {
+            if (state.recorder && state.recorder.state !== "inactive") {
+              state.recorder.stop();
+            }
+          }, 150);
+        }
+      }
+
+      // Bind UI events
+      el.modeTabs.querySelectorAll(".mode-tab").forEach((tab) => {
+        tab.addEventListener("click", () => {
+          el.modeTabs.querySelectorAll(".mode-tab").forEach((t) => t.classList.remove("active"));
+          tab.classList.add("active");
+          state.editorMode = tab.dataset.mode;
+          el.panelLinked.classList.toggle("active", state.editorMode === "linked");
+          el.panelFree.classList.toggle("active", state.editorMode === "free");
+          buildLayout();
+          restartAnimation();
+        });
+      });
+
+      function addRowToActive(inputEl, rowsArr, isLinked) {
+        const val = inputEl.value.trim();
+        if (!val) return;
+        const lastDir = rowsArr.length > 0 ? rowsArr[rowsArr.length - 1].dir : "V";
+        const nextDir = lastDir === "H" ? "V" : "H";
+        const item = { text: val, dir: nextDir };
+        if (isLinked) {
+          item.prevIdx = null;
+          item.currIdx = null;
+        }
+        rowsArr.push(item);
+        inputEl.value = "";
+        buildLayout();
+        restartAnimation();
+      }
+
+      el.addLinkedBtn.addEventListener("click", () => addRowToActive(el.newLinkedInput, state.linkedRows, true));
+      el.newLinkedInput.addEventListener("keydown", (e) => {
+        if (e.key === "Enter") {
+          e.preventDefault();
+          addRowToActive(el.newLinkedInput, state.linkedRows, true);
+        }
+      });
+
+      el.splitLinkedBtn.addEventListener("click", () => {
+        const words = parseSentence(el.bulkLinkedInput.value.trim());
+        if (words.length === 0) return;
+        let dir = state.linkedRows.length > 0 && state.linkedRows[state.linkedRows.length - 1].dir === "H" ? "V" : "H";
+        words.forEach((w) => {
+          state.linkedRows.push({ text: w, dir, prevIdx: null, currIdx: null });
+          dir = dir === "H" ? "V" : "H";
+        });
+        el.bulkLinkedInput.value = "";
+        buildLayout();
+        restartAnimation();
+        showToast(`Добавлено слов для пересечения: ${words.length}`);
+      });
+
+      el.autoCrossBtn.addEventListener("click", () => {
+        state.linkedRows.forEach((r, idx) => {
+          if (idx > 0) {
+            r.prevIdx = null;
+            r.currIdx = null;
+          }
+        });
+        buildLayout();
+        restartAnimation();
+        showToast("Пересечения пересчитаны по всему полю.");
+      });
+
+      el.clearLinksBtn.addEventListener("click", () => {
+        state.linkedRows.forEach((r) => {
+          r.prevIdx = null;
+          r.currIdx = null;
+        });
+        buildLayout();
+        restartAnimation();
+        showToast("Ручные стыки сброшены.");
+      });
+
+      el.applyLayoutBtn.addEventListener("click", () => {
+        buildLayout();
+        restartAnimation();
+        showToast("Раскладка применена к анимации.");
+      });
+
+      document.querySelectorAll(".preset-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const mode = btn.dataset.presetMode;
+          const key = btn.dataset.presetKey;
+          const presetRows = PRESETS[mode] && PRESETS[mode][key];
+          if (!presetRows) return;
+          if (mode === "linked") {
+            state.linkedRows = presetRows.map((r) => ({ ...r }));
+          } else {
+            state.freeRows = presetRows.map((r) => ({ ...r }));
+          }
+          buildLayout();
+          restartAnimation();
+          showToast("Шаблон загружен!");
+        });
+      });
+
+      el.cameraModeGroup.querySelectorAll(".seg-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          el.cameraModeGroup.querySelectorAll(".seg-btn").forEach((b) => b.classList.remove("active"));
+          btn.classList.add("active");
+          state.cameraMode = btn.dataset.cam;
+        });
+      });
+
+      el.aspectGroup.querySelectorAll(".seg-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          el.aspectGroup.querySelectorAll(".seg-btn").forEach((b) => b.classList.remove("active"));
+          btn.classList.add("active");
+          state.aspect = btn.dataset.aspect;
+          const dim = ASPECTS[state.aspect];
+          canvas.width = dim.w;
+          canvas.height = dim.h;
+          el.resolutionBadge.textContent = `${dim.w} × ${dim.h} · 30 fps`;
+        });
+      });
+
+      el.themeGroup.querySelectorAll(".seg-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          el.themeGroup.querySelectorAll(".seg-btn").forEach((b) => b.classList.remove("active"));
+          btn.classList.add("active");
+          state.theme = btn.dataset.theme;
+          const t = THEMES[state.theme];
+          el.bgColor.value = t.bg;
+          el.bgColorHex.textContent = t.bg.toUpperCase();
+          el.textColor.value = t.text;
+          el.textColorHex.textContent = t.text.toUpperCase();
+          el.nodeColor.value = t.node;
+          el.nodeColorHex.textContent = t.node.toUpperCase();
+          el.activeColor.value = t.active;
+          el.activeColorHex.textContent = t.active.toUpperCase();
+        });
+      });
+
+      [
+        [el.bgColor, el.bgColorHex],
+        [el.textColor, el.textColorHex],
+        [el.nodeColor, el.nodeColorHex],
+        [el.activeColor, el.activeColorHex],
+      ].forEach(([input, label]) => {
+        input.addEventListener("input", () => {
+          label.textContent = input.value.toUpperCase();
+        });
+      });
+
+      el.charDelay.addEventListener("input", () => {
+        el.charDelayVal.textContent = `${el.charDelay.value} мс/букву`;
+        buildLayout();
+      });
+
+      el.wordPause.addEventListener("input", () => {
+        el.wordPauseVal.textContent = `${el.wordPause.value} мс`;
+        buildLayout();
+      });
+
+      el.followZoom.addEventListener("input", () => {
+        el.followZoomVal.textContent = `${parseFloat(el.followZoom.value).toFixed(2)}×`;
+      });
+
+      el.cellSize.addEventListener("input", () => {
+        el.cellSizeVal.textContent = `${el.cellSize.value} px`;
+        buildLayout();
+      });
+
+      el.playPauseBtn.addEventListener("click", () => {
+        if (state.isRecording) return;
+        state.isPlaying = !state.isPlaying;
+        el.playPauseBtn.textContent = state.isPlaying ? "⏸ Пауза" : "▶ Продолжить";
+        el.stageStatus.textContent = state.isPlaying ? "Предпросмотр запущен" : "Пауза";
+      });
+
+      el.restartBtn.addEventListener("click", restartAnimation);
+      el.recordBtn.addEventListener("click", startRecording);
+
+      // Initialize
+      buildLayout();
+      restartAnimation();
+      state.rafId = requestAnimationFrame(tick);
+    })();
+  </script>
+</body>
+</html>
